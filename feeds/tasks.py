@@ -1,3 +1,4 @@
+from socket import socket
 from celery import shared_task
 from .models import Feed, Item, Summary, SSEEvent, ItemEmbedding, IARequest
 import requests
@@ -91,58 +92,50 @@ def get_relevance_score(title, content, query):
     except:
         return 0.0
 
-
+socket.setdefaulttimeout(10)
+@shared_task
 @shared_task
 def fetch_feed(feed_id):
     try:
-        # On récupère le flux
         feed = Feed.objects.get(pk=feed_id)
-        # On définit un nom propre (le titre s'il existe, sinon l'URL)
         feed_display_name = feed.title if feed.title else feed.url
-        
-        # AFFICHAGE AU DÉBUT
         print(f"\n>>>> [ASPIRATION] : {feed_display_name}")
-        
     except Feed.DoesNotExist:
         print(f">>>> ERREUR : Le flux {feed_id} n'existe pas.")
-        return
+        return 0
 
+    # Signal de début pour l'UI
     SSEEvent.objects.create(source='fetch', event_type='FETCH_STARTED', payload={'feed': feed.url})
     
+    # Le timeout de socket défini plus haut protégera cet appel
     parsed = feedparser.parse(feed.url)
     new_items_count = 0
     
-    for entry in parsed.entries:
-        guid = entry.get('id') or entry.get('link')
+    # On limite le nombre d'articles par flux pour économiser la mémoire sur Render Free
+    for entry in parsed.entries[:35]: 
         url = entry.get('link')
-        title = entry.get('title', '')
-        
-        if Item.objects.filter(url=url).exists():
+        if not url or Item.objects.filter(url=url).exists():
             continue  
             
         try:
+            # On utilise get_or_create pour la sécurité
             item, created = Item.objects.get_or_create(
                 url=url, 
                 defaults={
                     'feed': feed, 
-                    'guid': guid, 
-                    'title': title, 
+                    'guid': entry.get('id') or url, 
+                    'title': entry.get('title', 'Sans titre')[:200], 
                     'content': entry.get('summary', '')
                 }
             )
             if created:
-                SSEEvent.objects.create(source='fetch', event_type='FETCH_OK', payload={'feed': feed.url, 'item': url})
                 new_items_count += 1
-                # On ne met pas de sleep ici pour que ça aille plus vite si tu as beaucoup de flux
-                # Ou garde-le si tu veux voir la progression lentement
-               # time.sleep(0.5) 
         except Exception as e:
-            SSEEvent.objects.create(source='fetch', event_type='FETCH_FAIL', payload={'feed': feed.url, 'error': str(e)})
+            print(f"Erreur article : {e}")
 
-    # AFFICHAGE À LA FIN
-    print(f"--- Terminé : {new_items_count} nouveaux articles pour ce flux.")
+    print(f"--- Terminé : {new_items_count} nouveaux articles.")
 
-    # ON AJOUTE CECI : C'est le signal pour l'UI
+    # SIGNAL FINAL : C'est celui-ci que ton UI écoute pour les Toasts
     SSEEvent.objects.create(
         source='fetch', 
         event_type='FETCH_COMPLETE', 

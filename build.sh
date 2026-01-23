@@ -2,16 +2,16 @@
 # exit on error
 set -o errexit
 
-# 1. Installer les dépendances
+# 1. Installation
 pip install -r requirements.txt
 
-# 2. Collecter les fichiers statiques (Essentiel pour ton animation ws.js !)
+# 2. Statiques (Crucial pour ton animation avec reflow forcé !)
 python manage.py collectstatic --no-input
 
-# 3. Appliquer les migrations
+# 3. Base de données
 python manage.py migrate
 
-# 4. Création automatique du superutilisateur
+# 4. Superuser (On garde la version sécurisée)
 python manage.py shell << END
 from django.contrib.auth import get_user_model
 User = get_user_model()
@@ -20,7 +20,5 @@ if not User.objects.filter(username='admin').exists():
     print("Superuser created successfully")
 END
 
-# 5. Importation des feeds via la commande officielle (plus robuste que le script manuel)
-if [ -f feeds_initial.json ]; then
-    python manage.py loaddata feeds_initial.json
-fi
+# 5. ON COMMENTE L'IMPORT POUR CE PUSH
+# python manage.py loaddata feeds_initial.json

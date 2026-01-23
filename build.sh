@@ -35,3 +35,12 @@ if [ -f feeds_initial.json ]; then
     echo "Démarrage de l'import des feeds..."
     python manage.py loaddata feeds_initial.json || echo "⚠️ L'import a échoué mais on continue le build."
 fi
+
+
+# Aspiration initiale des articles pendant le build
+echo "Aspiration initiale des articles..."
+python manage.py shell << END
+from feeds.tasks import fetch_all_feeds_task
+fetch_all_feeds_task.apply()
+print("Aspiration terminée avec succès.")
+END

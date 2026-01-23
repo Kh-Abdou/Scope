@@ -1,3 +1,4 @@
+import importlib
 from socket import socket as sys_socket
 from celery import shared_task
 from .models import Feed, Item, Summary, SSEEvent, ItemEmbedding, IARequest
@@ -91,7 +92,8 @@ def get_relevance_score(title, content, query):
         return 0.0 # Par défaut si ça échoue, on ne montre pas l'article
     except:
         return 0.0
-
+    
+sys_socket = importlib.import_module('socket')
 sys_socket.setdefaulttimeout(10)
 @shared_task
 @shared_task

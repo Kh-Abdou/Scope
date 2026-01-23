@@ -1,4 +1,4 @@
-from socket import socket
+from socket import socket as sys_socket
 from celery import shared_task
 from .models import Feed, Item, Summary, SSEEvent, ItemEmbedding, IARequest
 import requests
@@ -92,7 +92,7 @@ def get_relevance_score(title, content, query):
     except:
         return 0.0
 
-socket.setdefaulttimeout(10)
+sys_socket.setdefaulttimeout(10)
 @shared_task
 @shared_task
 def fetch_feed(feed_id):

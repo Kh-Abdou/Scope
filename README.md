@@ -9,6 +9,11 @@
 
 ---
 
+### 🌐 Version en ligne
+**Découvrez l'application en direct : [https://scope-nu7k.onrender.com/](https://scope-nu7k.onrender.com/)**
+
+---
+
 ## 💡 Pourquoi Scope ?
 
 L'idée de Scope est née d'un constat flagrant : **l'infobésité numérique**. Aujourd'hui, un utilisateur perd un temps précieux à trier manuellement des dizaines d'articles pour n'en trouver qu'un ou deux réellement pertinents.
@@ -100,10 +105,10 @@ Sauvegardez vos pépites avec l'étoile ⭐ pour les retrouver instantanément d
 > **Temps de traitement :** Scope utilise le modèle **Llama-3.3-70b-versatile** via une infrastructure d'IA gratuite. En conséquence, les temps de traitement pour l'aspiration des articles ou la recherche sémantique peuvent être relativement longs. Ce temps est nécessaire pour garantir une analyse contextuelle profonde et un filtrage de qualité supérieure.
 >
 > **Infrastructure de déploiement :** Le projet est optimisé pour être hébergé sur le plan **Free de Render**. 
+> * **Lien du site :** [https://scope-nu7k.onrender.com/](https://scope-nu7k.onrender.com/)
 > * **Mise en veille :** Le service peut nécessiter environ 50 secondes pour redémarrer après une période d'inactivité.
 > * **Timeouts :** Lors d'aspiration de flux massifs, les limites de temps de réponse du serveur gratuit peuvent être atteintes. Le système gère ces contraintes en traitant les flux de manière séquentielle.
 
 ---
-
 ## 🤝 Contribution
 Les contributions sont les bienvenues ! N'hésitez pas à ouvrir une *Issue* ou à proposer une *Pull Request*.

@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scope - Veille RSS Intelligente</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="{% static 'js/htmx.min.js' %}"></script>
+    <style>
+        /* --- ANIMATION DES TOASTS --- */
+/* À mettre dans ton bloc <style> dans dashboard.html */
+.toast-item {
+    animation: slideIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+@keyframes slideIn {
+    from { 
+        transform: translateX(100%) scale(0.5); 
+        opacity: 0; 
+    }
+    to { 
+        transform: translateX(0) scale(1); 
+        opacity: 1; 
+    }
+}
+        body { font-family: 'Inter', sans-serif; }
+        .glow:focus { box-shadow: 0 0 20px rgba(99, 102, 241, 0.5); }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .sidebar { width: 250px; }
+        .content-area { margin-left: 250px; }
+        .sticky-header { position: sticky; top: 0; z-index: 10; }
+        .btn-veille {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background-color: #7c3aed;
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .btn-veille:hover {
+            background-color: #6d28d9;
+        }
+
+        /* --- LOGIQUE DE CHARGEMENT ÉPURÉE --- */
+
+        /* Animation Pulse Professionnelle */
+        @keyframes subtlePulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.4; }
+            100% { opacity: 1; }
+        }
+        .animate-subtle-pulse {
+            animation: subtlePulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        /* Cacher les résultats pendant le chargement sans décaler le layout */
+        .htmx-request#results {
+            display: none !important;
+        }
+
+        /* Barre de progression discrète */
+        .search-progress-container {
+            height: 2px;
+            width: 100%;
+            background: transparent;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            overflow: hidden;
+            display: none;
+        }
+        .search-progress-bar {
+            height: 100%;
+            background: #6366f1;
+            width: 40%;
+            animation: loading-slide 1.5s infinite ease-in-out;
+        }
+        @keyframes loading-slide {
+            0% { transform: translateX(-110%); }
+            100% { transform: translateX(250%); }
+        }
+
+        form.htmx-request .search-progress-container {
+            display: block;
+        }
+
+        /* Skeletons Layout */
+        .htmx-indicator { display: none; }
+        #search-skeletons.htmx-request {
+            display: grid !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex">
+    <div id="toast-container" class="fixed top-5 right-5 z-[9999] flex flex-col items-end pointer-events-none">
+    </div>
+    <aside class="sidebar bg-slate-100 h-screen fixed left-0 top-0 border-r border-slate-200 flex flex-col">
+        <div class="p-6 border-b border-slate-200">
+            <h1 class="text-2xl font-bold text-slate-800">Scope</h1>
+            <p class="text-sm text-slate-600 mt-1">Veille IA</p>
+        </div>
+
+   <div id="veille-container">
+    <button id="btn-veille-global"
+            hx-post="/trigger_fetch/" 
+            hx-target="#veille-container"
+            hx-swap="innerHTML"
+            hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+            class="btn-veille"
+            onclick="this.innerHTML='⌛ Veille en cours...'; this.style.opacity='0.5'; this.disabled=true;">
+        🚀 Lancer la veille
+    </button>
+</div>
+
+
+
+       <nav class="flex-1 p-4">
+    <ul class="space-y-2">
+        <li>
+            <a href="/" 
+               hx-get="/" 
+               hx-target="body" 
+               hx-push-url="true"
+               class="flex items-center px-4 py-3 text-slate-700 hover:bg-slate-200 hover:text-slate-900 rounded-lg transition-colors {% if not is_bookmarks %}bg-indigo-100 text-indigo-800{% endif %}">
+                <span class="mr-3">🏠</span>
+                Dashboard
+            </a>
+        </li>
+        <li>
+            <a href="/?bookmarks=true" 
+               hx-get="/?bookmarks=true" 
+               hx-target="body" 
+               hx-push-url="true"
+               class="flex items-center px-4 py-3 text-slate-700 hover:bg-slate-200 hover:text-slate-900 rounded-lg transition-colors {% if is_bookmarks %}bg-violet-100 text-violet-800{% endif %}">
+                <span class="mr-3">⭐</span>
+                Mes Favoris
+            </a>
+        </li>
+        </ul>
+</nav>
+        <div class="p-4 border-t border-slate-200">
+            <div class="flex items-center mb-3">
+                <div class="w-8 h-8 bg-indigo-500 rounded-full flex items-center justify-center text-white font-medium mr-3">
+                    {{ user.username|first|upper }}
+                </div>
+                <div class="flex-1">
+                    <p class="text-sm font-medium text-slate-800">{{ user.username }}</p>
+                    <p class="text-xs text-slate-500">{{ user.email }}</p>
+                </div>
+            </div>
+            <form method="post" action="/accounts/logout/" class="w-full">
+                {% csrf_token %}
+                <button type="submit" class="w-full bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors duration-300 text-center">
+                    Déconnexion
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="content-area flex-1 bg-white min-h-screen">
+        <header class="sticky-header bg-white border-b border-slate-200 p-6 shadow-sm">
+            <div id="status-panel" class="mb-4 bg-slate-50 rounded-lg p-3 text-sm text-slate-600">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <div id="status-led" class="w-2.5 h-2.5 bg-green-500 rounded-full shadow-[0_0_8px_rgba(34,197,94,0.4)] transition-all duration-300"></div>
+                        <span id="status-text">Système prêt - En attente d'activité</span>
+                    </div>
+                </div>
+            </div>
+
+            <form hx-get="/search/" 
+                  hx-target="#results" 
+                  hx-indicator="#search-skeletons, .search-progress-container, #results"
+                  hx-swap="innerHTML swap:0.3s" 
+                  class="max-w-2xl relative">
+                {% csrf_token %}
+                <div class="relative pb-2">
+                    <input
+    id="search-input"
+    type="text"
+    name="q"
+    value="{{ last_query|default:'' }}" 
+    placeholder="Rechercher en langage naturel "
+    class="w-full px-6 py-4 text-lg border border-slate-300 rounded-full focus:outline-none focus:border-indigo-500 glow transition-all duration-300"
+    hx-trigger="keyup changed delay:500ms"
+>
+                    <button type="submit" class="absolute right-2 top-2 bg-indigo-600 text-white px-6 py-2 rounded-full hover:bg-indigo-700 transition-colors duration-300">
+                        Rechercher
+                    </button>
+                    <div class="search-progress-container">
+                        <div class="search-progress-bar"></div>
+                    </div>
+                </div>
+            </form>
+        </header>
+
+        <div class="p-6">
+            <div id="results" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {% if initial_results %}
+                    {% for result in initial_results %}
+                    <div class="bg-white rounded-lg shadow-sm border p-6 hover:shadow-md transition-all duration-300 fade-in relative">
+                        <div class="absolute top-4 right-4">
+                            {% with star_class=result.is_bookmarked|yesno:"text-yellow-500,text-gray-400" %}
+                            {% include 'feeds/_bookmark_star.html' with item_id=result.id is_bookmarked=result.is_bookmarked star_class=star_class %}
+                            {% endwith %}
+                        </div>
+                        <div class="flex justify-between items-start mb-3 pr-8">
+                            <h3 class="text-lg font-semibold text-slate-800 leading-tight flex-1 mr-4">
+                                <a href="{{ result.url }}" target="_blank" class="hover:text-indigo-600 transition-colors">
+                                    {{ result.title }}
+                                </a>
+                            </h3>
+                            <span class="badge-score px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap
+                                {% if result.score >= 9 %}bg-indigo-100 text-indigo-800
+                                {% elif result.score >= 7 %}bg-violet-100 text-violet-800
+                                {% else %}bg-slate-100 text-slate-600{% endif %}">
+                                Pertinence: {{ result.score }}/10
+                            </span>
+                        </div>
+                        <div class="text-sm text-slate-600 mb-3">
+                            Source: {{ result.feed_title|default:"Flux RSS" }}
+                        </div>
+                        <div class="mb-3">
+                            <button class="inline-flex items-center px-3 py-1 text-xs font-medium text-violet-600 bg-violet-50 hover:bg-violet-100 rounded-full transition-colors cursor-pointer"
+                                    hx-post="/summarize/{{ result.id }}/"
+                                    hx-target="#summary-container-{{ result.id }}"
+                                    hx-swap="innerHTML"
+                                    hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+                                ✨ Résumer
+                            </button>
+                            <div id="summary-container-{{ result.id }}" class="mt-2"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="col-span-full text-center py-12 text-slate-500">
+                        <p class="text-lg">Entrez une requête pour commencer votre veille intelligente</p>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div id="search-skeletons" class="htmx-indicator grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {% for i in "123456" %}
+                <div class="bg-white border border-slate-100 rounded-lg p-6 h-48 animate-subtle-pulse shadow-sm">
+                    <div class="flex justify-between mb-4">
+                        <div class="h-5 bg-slate-100 rounded w-2/3"></div>
+                        <div class="h-5 bg-slate-100 rounded-full w-12"></div>
+                    </div>
+                    <div class="h-3 bg-slate-50 rounded w-1/4 mb-6"></div>
+                    <div class="space-y-3">
+                        <div class="h-3 bg-slate-50 rounded w-full"></div>
+                        <div class="h-3 bg-slate-50 rounded w-5/6"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </main>
+    
+
+   
+
+<script>
+document.body.addEventListener('htmx:afterOnLoad', function(evt) {
+    const toasts = document.querySelectorAll('.toast-item');
+    toasts.forEach(toast => {
+        if (!toast.dataset.processed) {
+            toast.dataset.processed = "true";
+            
+            // Animation d'entrée (petit délai pour laisser le DOM respirer)
+            setTimeout(() => {
+                toast.style.transform = 'translateX(0)';
+                toast.style.opacity = '1';
+            }, 10);
+
+            // Animation de sortie après 5 secondes
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(50px)';
+                setTimeout(() => toast.remove(), 500);
+            }, 5000);
+        }
+    });
+});
+</script>
+</body>
+</html>

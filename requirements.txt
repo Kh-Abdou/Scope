@@ -1,0 +1,10 @@
+Django==6.0.1
+djangorestframework
+requests
+numpy
+celery
+redis
+python-dotenv
+feedparser
+scikit-learn
+gunicorn

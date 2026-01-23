@@ -135,7 +135,7 @@ def fetch_feed(feed_id):
                 new_items_count += 1
                 # On ne met pas de sleep ici pour que ça aille plus vite si tu as beaucoup de flux
                 # Ou garde-le si tu veux voir la progression lentement
-                time.sleep(0.5) 
+               # time.sleep(0.5) 
         except Exception as e:
             SSEEvent.objects.create(source='fetch', event_type='FETCH_FAIL', payload={'feed': feed.url, 'error': str(e)})
 

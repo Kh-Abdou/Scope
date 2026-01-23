@@ -10,3 +10,4 @@ scikit-learn
 gunicorn
 dj-database-url
 psycopg2-binary
+whitenoise

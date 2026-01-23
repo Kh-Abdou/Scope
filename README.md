@@ -65,8 +65,9 @@ Sauvegardez vos pépites avec l'étoile ⭐ pour les retrouver instantanément d
 | :--- | :--- |
 | **Backend** | Django (Python) / Django Rest Framework |
 | **Frontend** | Tailwind CSS / HTMX |
+| **Assets & Media** | **WhiteNoise** (Compression et service des fichiers statiques) |
 | **Modèle IA** | **Llama-3.3-70b-versatile** (via Groq API) |
-| **Base de Données** | PostgreSQL (Vector search) |
+| **Base de Données** | **PostgreSQL** (Vector search / pgvector) |
 | **Tâches de fond** | Celery / Redis |
 
 ---
@@ -75,15 +76,15 @@ Sauvegardez vos pépites avec l'étoile ⭐ pour les retrouver instantanément d
 
 1.  **Cloner le projet**
     ```bash
-    git clone [https://github.com/votre-user/scope.git](https://github.com/votre-user/scope.git)
-    cd scope
+    git clone [https://github.com/Kh-Abdou/Scope.git](https://github.com/Kh-Abdou/Scope.git)
+    cd Scope
     ```
 
 2.  **Variables d'environnement**
     Créez un fichier `.env` :
     ```env
     GROQ_API_KEY=votre_cle_ici
-    DATABASE_URL=votre_db_url
+    DATABASE_URL=votre_db_url_postgresql
     ```
 
 3.  **Lancer avec Docker**
@@ -93,10 +94,14 @@ Sauvegardez vos pépites avec l'étoile ⭐ pour les retrouver instantanément d
 
 ---
 
-## ⚠️ Remarque sur les performances
+## ⚠️ Remarques sur les performances & déploiement
 
 > [!IMPORTANT]
-> Scope utilise le modèle **Llama-3.3-70b-versatile** via une infrastructure d'IA gratuite. En conséquence, les temps de traitement pour l'aspiration des articles ou la recherche sémantique peuvent être relativement longs. Ce temps est nécessaire pour garantir une analyse contextuelle profonde et un filtrage de qualité supérieure.
+> **Temps de traitement :** Scope utilise le modèle **Llama-3.3-70b-versatile** via une infrastructure d'IA gratuite. En conséquence, les temps de traitement pour l'aspiration des articles ou la recherche sémantique peuvent être relativement longs. Ce temps est nécessaire pour garantir une analyse contextuelle profonde et un filtrage de qualité supérieure.
+>
+> **Infrastructure de déploiement :** Le projet est optimisé pour être hébergé sur le plan **Free de Render**. 
+> * **Mise en veille :** Le service peut nécessiter environ 50 secondes pour redémarrer après une période d'inactivité.
+> * **Timeouts :** Lors d'aspiration de flux massifs, les limites de temps de réponse du serveur gratuit peuvent être atteintes. Le système gère ces contraintes en traitant les flux de manière séquentielle.
 
 ---
 

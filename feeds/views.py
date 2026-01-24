@@ -94,17 +94,19 @@ class TriggerFetchView(APIView):
 
     def post(self, request):
         from .tasks import fetch_all_feeds_task
+        from django.middleware.csrf import get_token
         
         # 1. On exécute l'aspiration (synchrone pour avoir le résultat immédiatement)
         total_new = fetch_all_feeds_task.apply().result
-        
+        csrf_token = get_token(request)
+
         # 2. On prépare la réponse : le bouton d'origine + le toast en "OOB"
         response_html = f"""
         <button id="btn-veille-global"
                 hx-post="/trigger_fetch/" 
                 hx-target="#veille-container"
                 hx-swap="innerHTML"
-                hx-headers='{{"X-CSRFToken": "{request.META.get('CSRF_COOKIE', '')}"}}'
+                hx-headers='{{"X-CSRFToken": "{csrf_token}"}}'
                 class="btn-veille">
             🚀 Lancer la veille
         </button>

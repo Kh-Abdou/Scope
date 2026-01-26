@@ -103,7 +103,7 @@ USE_TZ = True
 STATIC_URL = 'static/'
 
 # Dossier source (où tu travailles sur ton ws.js)
-STATICFILES_DIRS = [BASE_DIR / "static"]
+STATICFILES_DIRS = [os.path.join(BASE_DIR, 'static'),]
 
 # Dossier de destination (où Render va tout rassembler)
 STATIC_ROOT = BASE_DIR / "staticfiles"

@@ -27,34 +27,27 @@ class DashboardView(LoginRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         request = self.request
         
-        # 1. Récupérer les paramètres de l'URL
         bookmarks = request.GET.get('bookmarks')
         query_param = request.GET.get('q')
         is_htmx = request.headers.get('HX-Request')
+        page_number = request.GET.get('page', 1)
 
-        # 2. LOGIQUE DE NETTOYAGE :
-        # Si on n'est pas en HTMX et qu'on n'est pas sur les favoris et qu'il n'y a pas de recherche 'q'
-        # Cela signifie que l'utilisateur a tapé l'URL ou rafraîchi manuellement.
+        # Nettoyage si on arrive sur la home sans paramètres
         if not is_htmx and not bookmarks == 'true' and not query_param:
-            # On force la suppression des données de recherche en session
             request.session.pop('last_search_q', None)
             request.session.pop('last_search_results', None)
-            # On force la sauvegarde immédiate
             request.session.modified = True
 
-        # 3. AFFICHAGE DES FAVORIS
-        if bookmarks == 'true':
-            items = Item.objects.filter(bookmarks__user=request.user).select_related('feed').order_by('-bookmarks__created_at')[:20]
-            results = [
-                {
+        results_list = []
+        is_bookmarks_mode = (bookmarks == 'true')
+
+        if is_bookmarks_mode:
+            items = Item.objects.filter(bookmarks__user=request.user).select_related('feed').order_by('-bookmarks__created_at')
+            for item in items:
+                results_list.append({
                     'id': item.id, 'title': item.title, 'url': item.url, 'score': 10.0,
-                    'feed_title': getattr(item.feed, 'title', ''), 'is_bookmarked': True
-                } for item in items
-            ]
-            context['initial_results'] = results
-            context['is_bookmarks'] = True
-        
-        # 4. AFFICHAGE DE LA DERNIÈRE RECHERCHE (si elle existe encore après le nettoyage)
+                    'feed_title': getattr(item.feed, 'title', 'Flux RSS'), 'is_bookmarked': True
+                })
         else:
             last_query = request.session.get('last_search_q')
             last_result_ids = request.session.get('last_search_results')
@@ -62,28 +55,31 @@ class DashboardView(LoginRequiredMixin, TemplateView):
             if last_query and last_result_ids:
                 items = Item.objects.filter(id__in=last_result_ids).select_related('feed')
                 item_dict = {item.id: item for item in items}
-                results = []
                 for item_id in last_result_ids:
                     if item_id in item_dict:
                         item = item_dict[item_id]
-                        results.append({
-                            'id': item.id,
-                            'title': item.title,
-                            'url': item.url,
+                        results_list.append({
+                            'id': item.id, 'title': item.title, 'url': item.url,
                             'score': getattr(item, 'relevance_score', 0),
-                            'feed_title': getattr(item.feed, 'title', ''),
+                            'feed_title': getattr(item.feed, 'title', 'Flux RSS'),
                             'is_bookmarked': Bookmark.objects.filter(user=request.user, item=item).exists()
                         })
-                context['initial_results'] = results
                 context['last_query'] = last_query
 
-        context['is_bookmarks'] = bookmarks == 'true'
+        paginator = Paginator(results_list, 9)
+        page_obj = paginator.get_page(page_number)
+
+        context.update({
+            'initial_results': page_obj.object_list,
+            'page_obj': page_obj,
+            'is_bookmarks': is_bookmarks_mode,
+        })
         return context
 
     def get(self, request, *args, **kwargs):
-        # Si c'est une requête HTMX (clic sur sidebar), on peut choisir de ne rendre que le contenu
-        # Mais pour rester simple, on va laisser le template gérer le switch avec un bloc
         return super().get(request, *args, **kwargs)
+
+
 import time
 from django.http import StreamingHttpResponse
 
@@ -95,6 +91,7 @@ class TriggerFetchView(APIView):
     def post(self, request):
         from .tasks import fetch_all_feeds_task
         from django.middleware.csrf import get_token
+        from django.http import HttpResponse
         
         # 1. On exécute l'aspiration (synchrone pour avoir le résultat immédiatement)
         total_new = fetch_all_feeds_task.apply().result
@@ -102,31 +99,35 @@ class TriggerFetchView(APIView):
 
         # 2. On prépare la réponse : le bouton d'origine + le toast en "OOB"
         response_html = f"""
-        <button id="btn-veille-global"
-                hx-post="/trigger_fetch/" 
-                hx-target="#veille-container"
-                hx-swap="innerHTML"
-                hx-headers='{{"X-CSRFToken": "{csrf_token}"}}'
-                class="btn-veille">
-            🚀 Lancer la veille
-        </button>
+<button id="btn-veille-global"
+        hx-post="/trigger_fetch/" 
+        hx-target="#veille-container"
+        hx-swap="innerHTML"
+        hx-headers='{{"X-CSRFToken": "{csrf_token}"}}'
+        class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold shadow-lg shadow-indigo-100 transition-all flex items-center justify-center space-x-2">
+    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+    </svg>
+    <span class="text-sm">Lancer la veille</span>
+</button>
 
-       <div id="toast-container" hx-swap-oob="beforeend">
-            <div class="toast-item bg-white text-slate-800 p-4 rounded-lg shadow-2xl mb-3 flex items-center space-x-3 border-l-4 border-green-500 min-w-[300px] pointer-events-auto transition-all duration-500" 
-                 style="transform: translateX(100%); opacity: 0;" 
-                 onload="this.style.transform='translateX(0)'; this.style.opacity='1';">
-                
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-
-                <div>
-                    <p class="font-bold text-sm text-slate-900">Veille terminée</p>
-                    <p class="text-xs text-slate-500">{total_new} nouveaux articles ajoutés.</p>
-                </div>
-            </div>
+<div id="toast-container" hx-swap-oob="beforeend">
+    <div class="toast-item bg-white text-slate-800 p-4 rounded-xl shadow-2xl mb-3 flex items-center space-x-3 border-l-4 border-indigo-500 min-w-[300px] pointer-events-auto transition-all duration-500" 
+         style="transform: translateX(100%); opacity: 0;">
+        
+        <div class="bg-indigo-50 p-2 rounded-lg">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
         </div>
-        """
+
+        <div>
+            <p class="font-bold text-sm text-slate-900">Veille terminée</p>
+            <p class="text-xs text-slate-500">{total_new} nouveaux articles ajoutés.</p>
+        </div>
+    </div>
+</div>
+"""
         return HttpResponse(response_html)
     
 
@@ -175,6 +176,7 @@ class SearchView(APIView):
 
         results = []
         message = None
+        page_obj = None
         
         if q or show_bookmarks:
             if show_bookmarks:
@@ -182,7 +184,7 @@ class SearchView(APIView):
                 bookmarked_items = Bookmark.objects.filter(user=request.user).select_related('item__feed').order_by('-created_at')
                 scored_items = [(bookmark.item, 10.0) for bookmark in bookmarked_items]
             else:
-                # --- NOUVEAU : FILTRE DE GARDE ANTI-BRUIT ---
+                # --- FILTRE DE GARDE ANTI-BRUIT ---
                 import re
                 clean_q = q.strip() if q else ""
                 
@@ -193,7 +195,8 @@ class SearchView(APIView):
                     return render(request, 'feeds/_results_partial.html', {
                         'results': [],
                         'message': "Veuillez entrer une recherche valide (lettres ou chiffres).",
-                        'q': q
+                        'q': q,
+                        'page_obj': None
                     })
                 # Logique de recherche avec sécurité
                 if q != request.session.get('last_search_q') or not request.session.get('last_search_results') or force_recalc:
@@ -256,9 +259,13 @@ class SearchView(APIView):
                     # Tri par score décroissant
                     scored_items.sort(key=lambda x: x[1], reverse=True)
                     
-                    # Mise en cache session
+                    # Mise en cache session avec numéro de page
                     request.session['last_search_results'] = [item.id for item, score in scored_items]
                     request.session['last_search_q'] = q
+                    request.session['last_search_page'] = 1
+                    request.session.modified = True
+                    
+                    page_number = 1  # Reset à la page 1 pour nouvelle recherche
                 else:
                     print('--- RÉCUPÉRATION DU CACHE ---')
                     ids = request.session['last_search_results']
@@ -269,6 +276,10 @@ class SearchView(APIView):
             # Pagination des résultats (20 par page)
             paginator = Paginator(scored_items, 20)
             page_obj = paginator.get_page(page_number)
+            
+            # Sauvegarder le numéro de page en session
+            request.session['last_search_page'] = int(page_number)
+            request.session.modified = True
             
             results = [
                 {
@@ -345,7 +356,7 @@ class SummarizeView(APIView):
                     'https://api.groq.com/openai/v1/chat/completions',
                     headers={'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'},
                     json={
-                        'model': 'llama-3.1-8b-instant',
+                        'model': 'llama-3.3-70b-versatile',
                         'messages': [
                             {'role': 'user', 'content': f"Résume cet article en exactement 2 phrases concises et informatives :\n\n{content[:2000]}"}
                         ],

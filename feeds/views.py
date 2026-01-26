@@ -356,7 +356,7 @@ class SummarizeView(APIView):
                     'https://api.groq.com/openai/v1/chat/completions',
                     headers={'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'},
                     json={
-                        'model': 'lama-3.1-8b-instant',
+                        'model': 'llama-3.1-8b-instant',
                         'messages': [
                             {'role': 'user', 'content': f"Résume cet article en exactement 2 phrases concises et informatives :\n\n{content[:2000]}"}
                         ],

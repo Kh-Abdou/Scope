@@ -3,7 +3,7 @@
 [![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/)
 [![Django](https://img.shields.io/badge/Framework-Django-092e20.svg)](https://www.djangoproject.com/)
 [![Tailwind](https://img.shields.io/badge/Design-TailwindCSS-38bdf8.svg)](https://tailwindcss.com/)
-[![Model](https://img.shields.io/badge/AI-Llama--3.3--70b--versatile-indigo.svg)](https://groq.com/)
+[![Model](https://img.shields.io/badge/AI-Llama--3.1--8b--instant-indigo.svg)](https://groq.com/)
 
 **Scope** est une plateforme de veille informationnelle de nouvelle génération. Elle transforme le flux brut des flux RSS en une base de connaissances structurée, filtrée par intelligence artificielle et accessible en langage naturel.
 
@@ -36,7 +36,7 @@ Contrairement à une recherche classique, Scope comprend l'**intention**. Grâce
 Chaque article est analysé par l'IA et reçoit une note de pertinence sur 10. Seuls les contenus réellement informatifs (score $\geq 6$) sont mis en avant. Les publicités sont automatiquement détectées et ignorées.
 
 ### 📝 Résumés Automatiques
-Plus besoin de lire 10 minutes pour comprendre un article. En un clic, obtenez une synthèse concise et pertinente générée par **Llama-3.3-70b-versatile**.
+Plus besoin de lire 10 minutes pour comprendre un article. En un clic, obtenez une synthèse concise et pertinente générée par **Llama-3.1-8b-instant**.
 
 ### ⚡ Interface Ultra-Réactive
 Utilisation massive de **HTMX** pour une expérience "Zéro Rechargement". Un système de notifications "Toasts" fluides apparaît en haut à droite pour confirmer la fin des opérations de veille.
@@ -71,7 +71,7 @@ Sauvegardez vos pépites avec l'étoile ⭐ pour les retrouver instantanément d
 | **Backend** | Django (Python) / Django Rest Framework |
 | **Frontend** | Tailwind CSS / HTMX |
 | **Assets & Media** | **WhiteNoise** (Compression et service des fichiers statiques) |
-| **Modèle IA** | **Llama-3.3-70b-versatile** (via Groq API) |
+| **Modèle IA** | **llama-3.1-8b-instant** (via Groq API) |
 | **Base de Données** | **PostgreSQL** (Vector search / pgvector) |
 | **Tâches de fond** | Celery / Redis |
 
@@ -99,10 +99,25 @@ Sauvegardez vos pépites avec l'étoile ⭐ pour les retrouver instantanément d
 
 ---
 
+## 🎯 Thématiques de Recherche (Optimisation)
+
+L'instance actuelle de **Scope** utilise un plan gratuit pour la récupération des données. Afin de garantir la pertinence des résultats, la veille est concentrée sur un ensemble de flux RSS stratégiques. 
+
+Pour obtenir les meilleurs résultats, nous vous recommandons d'orienter vos recherches vers les thématiques suivantes :
+
+| Catégorie | Sujets clés | Sources principales |
+| :--- | :--- | :--- |
+| **IA & Data** | Intelligence Artificielle, Deep Learning, LLMs, Éthique | OpenAI, DeepMind, ArXiv, ActuIA, The Gradient |
+| **Tech & Innovation** | Cloud, Développement, Hardware, Futurisme | Wired, TechCrunch, MIT Tech Review, Google Blog |
+| **Sciences & Espace** | Neurosciences, NASA, Physique, Recherche CNRS | Nature, ScienceDaily, Quanta Magazine, Ciel & Espace |
+| **Société & Design** | Économie, Urbanisme, Design industriel, Idées | Le Monde, Les Echos, Journal du Design, Courrier International |
+
+> **Note :** Si vous effectuez une recherche hors de ces domaines (ex: sport, cuisine locale), il est possible que peu de résultats soient retournés car le moteur ne "scanne" que les sources listées ci-dessus.
+
 ## ⚠️ Remarques sur les performances & déploiement
 
 > [!IMPORTANT]
-> **Temps de traitement :** Scope utilise le modèle **Llama-3.3-70b-versatile** via une infrastructure d'IA gratuite. En conséquence, les temps de traitement pour l'aspiration des articles ou la recherche sémantique peuvent être relativement longs. Ce temps est nécessaire pour garantir une analyse contextuelle profonde et un filtrage de qualité supérieure.
+> **Temps de traitement :** Scope utilise le modèle **llama-3.1-8b-instant** via une infrastructure d'IA gratuite. En conséquence, les temps de traitement pour l'aspiration des articles ou la recherche sémantique peuvent être relativement longs. Ce temps est nécessaire pour garantir une analyse contextuelle profonde et un filtrage de qualité supérieure.
 >
 > **Infrastructure de déploiement :** Le projet est optimisé pour être hébergé sur le plan **Free de Render**. 
 > * **Lien du site :** [https://scope-nu7k.onrender.com/](https://scope-nu7k.onrender.com/)

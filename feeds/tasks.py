@@ -25,7 +25,7 @@ def expand_query(query):
             CHAT_URL,
             headers={'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'},
             json={
-                'model': 'llama-3.3-70b-versatile',
+                'model': 'lama-3.1-8b-instant',
                 'messages': [
                     {'role': 'system', 'content': 'Tu es un expert technique. Génère 5 mots-clés en anglais ou français qui apparaissent obligatoirement dans un article traitant du sujet demandé. Pas de phrases, juste des mots séparés par des virgules.'},
                     {'role': 'user', 'content': f'Sujet : "{query}"'}
@@ -72,7 +72,7 @@ def get_relevance_score(title, content, query):
             CHAT_URL,
             headers={'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'},
             json={
-                'model': 'llama-3.3-70b-versatile',
+                'model': 'lama-3.1-8b-instant',
                 'messages': [
                     {'role': 'system', 'content': system_instructions},
                     {'role': 'user', 'content': f"ARTICLE À JUGER :\nTitre : {title}\nContenu : {excerpt}"}
